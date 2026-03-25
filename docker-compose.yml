@@ -1,0 +1,51 @@
+services:
+  postgres:
+    image: postgres:18
+    container_name: hogwarts-dwh-db
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-hogwarts123}
+      POSTGRES_DB: ${POSTGRES_DB:-hogwarts}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+      - ./init-scripts:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - hogwarts-network
+
+  data-generator:
+    build: ./generator
+    container_name: hogwarts-data-generator
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${POSTGRES_DB:-hogwarts}
+      DB_USER: ${POSTGRES_USER:-postgres}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-hogwarts123}
+      SPELLS_PER_MINUTE: ${GENERATOR_SPELLS_PER_MIN:-100}
+      HP_PER_MINUTE: ${GENERATOR_HP_PER_MIN:-20}
+      INSERT_INTERVAL_SEC: ${GENERATOR_INTERVAL:-30}
+      BACKFILL_START_HOUR: ${GENERATOR_BACKFILL_HOUR:-6}
+      SPELL_PRACTICE: "true"
+      HOUSE_POINTS: "true"
+    restart: unless-stopped
+    networks:
+      - hogwarts-network
+
+volumes:
+  postgres_data:
+    driver: local
+
+networks:
+  hogwarts-network:
+    driver: bridge
