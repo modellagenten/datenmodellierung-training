@@ -1,0 +1,4 @@
+great_expectations>=1.0,<2
+psycopg2-binary>=2.9,<3
+jupyterlab>=4.0,<5
+sqlalchemy

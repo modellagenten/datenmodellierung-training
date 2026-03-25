@@ -6,6 +6,15 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-hogwarts123}
       POSTGRES_DB: ${POSTGRES_DB:-hogwarts}
+    # Needed for logical decoding / replication slots (used in Übung 7).
+    command:
+      - postgres
+      - -c
+      - wal_level=logical
+      - -c
+      - max_replication_slots=10
+      - -c
+      - max_wal_senders=10
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
@@ -38,6 +47,20 @@ services:
       BACKFILL_START_HOUR: ${GENERATOR_BACKFILL_HOUR:-6}
       SPELL_PRACTICE: "true"
       HOUSE_POINTS: "true"
+    restart: unless-stopped
+    networks:
+      - hogwarts-network
+
+  jupyter:
+    build: ./jupyter
+    container_name: hogwarts-jupyter
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "${JUPYTER_PORT:-8888}:8888"
+    volumes:
+      - ./notebooks:/app/notebooks
     restart: unless-stopped
     networks:
       - hogwarts-network
